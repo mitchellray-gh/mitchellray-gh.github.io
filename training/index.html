@@ -20,6 +20,7 @@ main{max-width:1100px;margin:0 auto;padding:3.5rem 1.5rem 4rem}
 .label{font-family:var(--label);font-size:.72rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;border-top:3px solid var(--rule);padding-top:.6rem;margin-bottom:1rem}
 .label b{color:var(--accent)}
 h1{font-family:var(--display);font-size:clamp(2rem,5vw,3.2rem);font-weight:600;letter-spacing:-.02em;line-height:1.05;margin-bottom:1rem}
+h2.subhead{font-family:var(--display);font-size:clamp(1.4rem,3vw,1.9rem);font-weight:600;letter-spacing:-.01em;line-height:1.1;margin-bottom:.4rem}
 .intro{color:var(--dim);max-width:680px;font-size:1.05rem;margin-bottom:1.5rem}
 .progress{display:flex;align-items:center;gap:.8rem;font-family:var(--label);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:2.5rem}
 .bar{flex:0 0 200px;height:6px;background:var(--border)}.bar i{display:block;height:100%;width:0;background:var(--green);transition:width .3s}
@@ -51,12 +52,12 @@ footer{text-align:center;padding:2rem;font-size:.8rem;color:var(--dim);border-to
   <div class="label"><b>&sect;</b> Training</div>
   <h1 id="title"></h1>
   <p class="intro" id="intro"></p>
-  <div class="progress"><span id="ptext"></span><div class="bar"><i id="pbar"></i></div><a class="btn primary" id="cta" href="m1.html">Start Module 1</a></div>
-  <div class="grid" id="grid"></div>
+  <div id="subjects"></div>
   <div class="label" style="margin-top:2rem"><b>&sect;</b> Start here</div>
   <div class="grid" id="paths">
     <div class="card"><h3>Quick path <span class="mini">about 15 min</span></h3><p>Read the &ldquo;big picture&rdquo; box and the common mistakes at the top of each module, then take the end-to-end walkthrough.</p><p><a href="walkthrough.html">Start the walkthrough &rarr;</a></p></div>
-    <div class="card"><h3>Full course <span class="mini" id="fulltime">about 2 min per PDF page</span></h3><p>All six modules in order, with the interactive tools, then the final quiz.</p><p><a href="m1.html">Start Module 1 &rarr;</a></p></div>
+    <div class="card"><h3>Full course <span class="mini" id="fulltime">about 2 min per PDF page</span></h3><p>All six modules of the first course, in order, with the interactive tools, then the final quiz.</p><p><a href="m1.html">Start Module 1 &rarr;</a></p></div>
+    <div class="card"><h3>Compaction course <span class="mini">2 modules</span></h3><p>How AI models compress information, and where that compression breaks.</p><p><a href="m7.html">Start the compaction course &rarr;</a></p></div>
     <div class="card"><h3>Maintainer path</h3><p>Modules, then the source notes (where the course corrects the PDFs) and the glossary for every symbol.</p><p><a href="notes.html">Read the source notes &rarr;</a></p></div>
   </div>
   <div class="label" style="margin-top:2rem"><b>&sect;</b> Study tools</div>
@@ -71,7 +72,7 @@ footer{text-align:center;padding:2rem;font-size:.8rem;color:var(--dim);border-to
 </main>
 <footer>&copy; Mitchell Ray &middot; Training material</footer>
 <script src="modules.js"></script>
-<script>document.getElementById("fulltime").textContent = "about " + TRAINING.modules.reduce((a, m) => a + m.pages, 0) * 2 + " min";</script>
+<script>document.getElementById("fulltime").textContent = "about " + TRAINING.modules.filter(m => m.pages).reduce((a, m) => a + m.pages, 0) * 2 + " min";</script>
 <script>
 const T = window.TRAINING, KEY = "training-done";
 const done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
@@ -80,13 +81,18 @@ document.getElementById("title").textContent = T.title;
 document.getElementById("intro").textContent = T.intro;
 document.title = T.title + " | Training";
 
-function cta() {
-  const nx = T.modules.find(m => !done.has(m.id)), a = document.getElementById("cta");
-  a.href = nx ? `m${nx.id}.html` : "m1.html";
-  a.textContent = !nx ? "Review from Module 1" : done.size ? `Continue: Module ${nx.id}` : "Start Module 1";
-}
-function render() {
-  document.getElementById("grid").innerHTML = T.modules.map(m => `
+document.getElementById("subjects").innerHTML = T.subjects.map((s, i) => `
+  <div class="subj" data-subject="${s.id}">
+    <div class="label" style="margin-top:2.2rem"><b>&sect;</b> Course ${i + 1}</div>
+    <h2 class="subhead">${esc(s.title)}</h2>
+    <p class="intro">${esc(s.subtitle)}</p>
+    <div class="progress"><span class="ptext"></span><div class="bar"><i class="pbar"></i></div><a class="btn primary cta" href="#"></a></div>
+    <div class="grid"></div>
+  </div>`).join("");
+
+function renderSubject(s) {
+  const block = document.querySelector(`.subj[data-subject="${s.id}"]`), mods = T.modules.filter(m => m.subject === s.id);
+  block.querySelector(".grid").innerHTML = mods.map(m => `
     <article class="card ${done.has(m.id) ? "done" : ""}" data-id="${m.id}">
       <div class="num">Module ${m.id}</div>
       <h2>${esc(m.title)}</h2>
@@ -95,28 +101,29 @@ function render() {
       <div class="actions">
         <a class="btn primary" href="m${m.id}.html">${done.has(m.id) ? "Review lesson" : "Start lesson"}</a>
         <button class="btn" data-act="obj">Objectives</button>
-        <a class="btn" href="${m.file}" download>Original PDF</a>
+        ${m.file ? `<a class="btn" href="${m.file}" download>Original PDF</a>` : ""}
         <label class="chk"><input type="checkbox" data-act="done" ${done.has(m.id) ? "checked" : ""}> Completed</label>
       </div>
       <div class="obj"><h3>By the end of this module you can</h3><ul>${m.objectives.map(o => `<li>${esc(o)}</li>`).join("")}</ul></div>
     </article>`).join("");
-  const n = done.size, t = T.modules.length;
-  document.getElementById("ptext").textContent = `${n} of ${t} complete`;
-  document.getElementById("pbar").style.width = (100 * n / t) + "%";
-  cta();
+  const n = mods.filter(m => done.has(m.id)).length, t = mods.length;
+  block.querySelector(".ptext").textContent = `${n} of ${t} complete`;
+  block.querySelector(".pbar").style.width = (100 * n / t) + "%";
+  const nx = mods.find(m => !done.has(m.id)), a = block.querySelector(".cta");
+  a.href = nx ? `m${nx.id}.html` : `m${mods[0].id}.html`;
+  a.textContent = !nx ? `Review from Module ${mods[0].id}` : n ? `Continue: Module ${nx.id}` : `Start Module ${mods[0].id}`;
 }
+function render() { T.subjects.forEach(renderSubject); }
 
-document.getElementById("grid").addEventListener("click", e => {
+document.getElementById("subjects").addEventListener("click", e => {
   const el = e.target.closest("[data-act]"); if (!el) return;
-  const card = el.closest(".card"), id = +card.dataset.id, m = T.modules.find(x => x.id === id);
+  const card = el.closest(".card"), id = +card.dataset.id;
   if (el.dataset.act === "obj") card.querySelector(".obj").classList.toggle("open");
   if (el.dataset.act === "done") {
     el.checked ? done.add(id) : done.delete(id);
     localStorage.setItem(KEY, JSON.stringify([...done]));
     card.classList.toggle("done", el.checked);
-    document.getElementById("ptext").textContent = `${done.size} of ${T.modules.length} complete`;
-    document.getElementById("pbar").style.width = (100 * done.size / T.modules.length) + "%";
-    cta();
+    render();
   }
 });
 render();

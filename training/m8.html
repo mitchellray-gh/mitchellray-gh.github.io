@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Module 8 | Training</title>
+<link rel="stylesheet" href="lesson.css">
+</head>
+<body data-module="8">
+<main id="lesson">
+
+<section data-toc="8.1 The dimensionality floor">
+<h2><span class="n">8.1</span>The dimensionality floor</h2>
+<p>Module 7 treated compaction as something to maximize: carve the data down to the smallest clean shape you can. But that squeezing has a floor. Push past it, and the network does not get more efficient &mdash; it breaks.</p>
+<p>The floor is the data&rsquo;s <b>intrinsic dimensionality</b>: the minimum number of variables needed to represent its real variation without destroying the ability to separate distinct classes. The Information Bottleneck (IB) theory gives this a precise, mathematical form.</p>
+<div class="formula">min_Z &nbsp; I(X;Z) &minus; &beta;&middot;I(Z;Y)</div>
+<p class="plainline">find the compacted representation Z that keeps as little of the raw input X as possible, while still keeping enough information to predict the target Y, with &beta; setting how hard to push on compression.</p>
+<dl class="vars"><div><dt>X</dt><dd>The raw input before compaction. <span class="ex">A customer&rsquo;s full transaction history.</span></dd></div><div><dt>Z</dt><dd>The compacted representation the model is learning. <span class="ex">A short embedding summarizing that history.</span></dd></div><div><dt>Y</dt><dd>The target the model is ultimately trying to predict. <span class="ex">Whether the customer churns.</span></dd></div><div><dt>I(X;Z)</dt><dd>Mutual information between X and Z: how much of the raw input&rsquo;s information survives into the compacted form. <span class="ex">Low I(X;Z) means heavy compression.</span></dd></div><div><dt>I(Z;Y)</dt><dd>Mutual information between Z and Y: how useful the compacted form still is for predicting the target. <span class="ex">Low I(Z;Y) means the model is losing signal it needs.</span></dd></div><div><dt>&beta;</dt><dd>A dial (a positive number) that trades compression against usefulness: larger &beta; rewards keeping more predictive information; smaller &beta; rewards compressing harder. <span class="ex">&beta; = 0 ignores the target entirely and just compresses.</span></dd></div><div><dt>min_Z</dt><dd>Search over possible representations Z and keep the one that makes the whole expression smallest.</dd></div></dl>
+<div class="callout warn" data-tag="The limit">
+<p>You cannot compact the geometry smaller than the minimum mutual information required to predict the target. Force it tighter than that floor, and the model starts discarding signal along with noise &mdash; accuracy drops suddenly, not gradually.</p>
+</div>
+</section>
+
+<section data-toc="8.2 Five ways compaction fails">
+<h2><span class="n">8.2</span>Five ways compaction fails when pushed too far</h2>
+<div class="cards">
+<div class="card"><h5>1 &middot; Representation collapse</h5><p><b>Mechanism.</b> The easiest way to shrink the data&rsquo;s volume is to project everything onto a single point or line. <b>Result.</b> A photo of a dog, a car and a cloud all produce the same embedding; the model can no longer discriminate between them at all.</p></div>
+<div class="card"><h5>2 &middot; The Information Bottleneck limit</h5><p><b>Mechanism.</b> Compressing past the mutual-information floor from 8.1 throws away signal along with noise. <b>Result.</b> A sudden, steep drop in accuracy once the manifold is forced tighter than the data supports.</p></div>
+<div class="card"><h5>3 &middot; Feature suppression (transfer brittleness)</h5><p><b>Mechanism.</b> What counts as &ldquo;noise&rdquo; is task-dependent. Heavy compaction for one task (say, shape recognition) flattens out other dimensions (color, texture) as if they never mattered. <b>Result.</b> The model is efficient at its original task but too rigid to fine-tune for a new one; the discarded dimensions are gone, not just hidden.</p></div>
+<div class="card"><h5>4 &middot; Topological tearing</h5><p><b>Mechanism.</b> Real data manifolds are often tangled or knotted. A network unrolls them with continuous transformations, but if a layer is narrower than the data&rsquo;s true complexity, it cannot smoothly untangle the shape. <b>Result.</b> It is forced to fold distinct classes over one another, causing persistent misclassifications exactly where the geometry was torn.</p></div>
+<div class="card"><h5>5 &middot; Adversarial vulnerability</h5><p><b>Mechanism.</b> A perfectly, ultra-tightly compacted manifold has very sharp boundaries and large empty regions around it. <b>Result.</b> A tiny, imperceptible nudge to an input can push it off the manifold into that empty space, making the model confidently output the wrong answer.</p></div>
+</div>
+</section>
+
+<section data-toc="8.3 The fix: expansion-compression cycles">
+<h2><span class="n">8.3</span>The fix: expansion-compression cycles</h2>
+<p>Modern architectures avoid these failures by not compacting in one shot. Instead they temporarily <b>expand</b> the data into a wider, higher-dimensional space (where it is easier to untangle safely), and only then <b>compress</b> it back down.</p>
+<svg class="diagram" viewBox="0 0 700 140" role="img" aria-label="Expansion-compression cycle">
+  <g font-size="12">
+    <rect x="10" y="45" width="140" height="50" fill="#fff" stroke="#1a1815"/><text x="80" y="65" text-anchor="middle" font-weight="700">Input</text><text x="80" y="83" text-anchor="middle" fill="#6f685b">d dimensions</text>
+    <rect x="270" y="10" width="160" height="50" fill="#fff" stroke="#e8481c"/><text x="350" y="30" text-anchor="middle" font-weight="700">Expand</text><text x="350" y="48" text-anchor="middle" fill="#6f685b">up to 4d, untangle safely</text>
+    <rect x="270" y="80" width="160" height="50" fill="#fff" stroke="#1f6f8b"/><text x="350" y="100" text-anchor="middle" font-weight="700">Compress</text><text x="350" y="118" text-anchor="middle" fill="#6f685b">back down to d</text>
+    <rect x="550" y="45" width="140" height="50" fill="#1a1815"/><text x="620" y="65" text-anchor="middle" fill="#f4f1ea" font-weight="700">Output</text><text x="620" y="83" text-anchor="middle" fill="#cfc8b8">organized, not crushed</text>
+  </g>
+  <g stroke="#1a1815" stroke-width="1.5" fill="none"><path d="M150 60 L270 35"/><path d="M150 70 L270 105"/><path d="M430 35 L550 65"/><path d="M430 105 L550 75"/></g>
+</svg>
+<p>Transformer feed-forward blocks and inverted bottlenecks (as in MobileNetV2) both use this pattern: expand, untangle, compress &mdash; which keeps the manifold organized instead of just crushed.</p>
+</section>
+
+<section data-toc="8.4 Other compaction paradigms">
+<h2><span class="n">8.4</span>Other compaction paradigms AI uses</h2>
+<p>Geometric compaction is almost always running underneath (any network with non-linear activations is doing it), but the <i>end goal</i> of the unrolling is often reshaped by one of these alternative rules:</p>
+<div class="widget" data-w="paradigms" data-title="Compare six compaction paradigms"></div>
+<table>
+<tr><th>Paradigm</th><th>Mental model</th><th>How it compresses</th><th>Used in</th></tr>
+<tr><td>Linear</td><td>The Squash</td><td>Projects onto a flat plane; forces overlapping layers to crush together</td><td>PCA, basic statistics</td></tr>
+<tr><td>Geometric</td><td>The Unroll</td><td>Non-linearly untangles curved manifolds without letting classes touch</td><td>ResNets, CNNs, standard deep learning</td></tr>
+<tr><td>Probabilistic</td><td>The Cloud</td><td>Maps data to overlapping probability distributions, not exact points</td><td>VAEs, diffusion models</td></tr>
+<tr><td>Discrete / quantized</td><td>The Pigeonhole</td><td>Snaps continuous coordinates to the nearest entry in a finite codebook</td><td>LLM tokenization, VQ-VAEs</td></tr>
+<tr><td>Topological</td><td>The Structure</td><td>Ignores distance; keeps only unchangeable features like holes and loops</td><td>Topological data analysis, noisy sensor data</td></tr>
+<tr><td>Spectral / relational</td><td>The Network</td><td>Compresses by how entities connect, not by what they look like</td><td>Graph neural networks</td></tr>
+</table>
+<div class="callout plain" data-tag="In plain English">
+<p>These are rarely used instead of geometric compaction &mdash; they are layered on top of it. A large language model geometrically unrolls the relationships between words, then snaps the result into discrete token predictions (quantized). Knowing which paradigm a model uses tells you exactly what it treats as signal, and what it quietly throws away as noise.</p>
+</div>
+</section>
+
+<section data-toc="Check your understanding">
+<h2>Check your understanding</h2>
+<div class="check"><ol>
+<li><span class="q"><b>Diagnose:</b> every input a model sees produces nearly the same embedding, regardless of content. Which failure mode is this, and what caused it?</span><span class="a">Representation collapse. The model found the cheapest way to shrink the manifold&rsquo;s volume: projecting everything onto one point or line.</span></li>
+<li><span class="q"><b>Reason:</b> in the Information Bottleneck objective, what happens as &beta; &rarr; 0?</span><span class="a">The objective only rewards shrinking I(X;Z); it stops caring about I(Z;Y) (usefulness for the target), so the model compresses aggressively and accuracy collapses.</span></li>
+<li><span class="q"><b>Apply:</b> a model pretrained to recognize object shape struggles when fine-tuned to recognize color. Which failure mode, and why?</span><span class="a">Feature suppression / transfer brittleness. Shape-focused compaction flattened out color variation as &ldquo;noise,&rdquo; so that information is no longer there to fine-tune on.</span></li>
+<li><span class="q"><b>Compare:</b> an LLM tokenizer snaps words to a fixed vocabulary, then the model computes continuous attention over those tokens. Which two paradigms are at work, and in what order?</span><span class="a">Discrete/quantized first (snapping text to vocabulary tokens), then geometric (the network unrolls the relationships between those tokens in a continuous embedding space).</span></li>
+</ol></div>
+</section>
+
+<section data-toc="Key takeaways">
+<h2>Key takeaways</h2>
+<ul class="takeaways">
+<li>Compaction has a floor set by the data&rsquo;s intrinsic dimensionality and the Information Bottleneck trade-off; pushing past it discards signal, not just noise.</li>
+<li>Five specific failures appear near that floor: collapse, the information floor itself, feature suppression, topological tearing, and adversarial vulnerability.</li>
+<li>Expansion-compression cycles (as in Transformers) avoid these by untangling in a wider space before compressing back down.</li>
+<li>AI tools also compact data probabilistically, discretely, topologically and by relationships &mdash; usually layered on top of geometric compaction, not instead of it.</li>
+</ul>
+<div class="next"><h4>That's the end of this course</h4><p>Together, Modules 7 and 8 covered what compaction is, why it must be geometric, where it breaks, and what else AI tools use. Visit the <a href="glossary.html">glossary</a> for every term in one place, or the <a href="quiz.html">final quiz</a> to test yourself across both courses.</p></div>
+</section>
+
+</main>
+<script src="modules.js"></script>
+<script src="lib.js"></script>
+<script src="w8.js"></script>
+</body>
+</html>

@@ -65,10 +65,10 @@ window.UI = (function () {
 
 document.addEventListener("DOMContentLoaded", function () {
   const T = window.TRAINING, n = +document.body.dataset.module, m = T.modules.find(x => x.id === n), KEY = "training-done";
+  const subj = T.subjects.find(s => s.id === m.subject), subjMods = T.modules.filter(x => x.subject === m.subject);
+  const posInSubj = subjMods.findIndex(x => x.id === n) + 1;
   const getDone = () => new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
   const setDone = s => localStorage.setItem(KEY, JSON.stringify([...s]));
-  const stage = ["Relevance", "Concept mapping", "Implicit links", "Intent & entities", "Matching & ranking", "Answer selection"];
-  const stageSub = ["Which sources matter?", "Same meaning, many words", "How data connects", "What shape, which things", "Which field, how sure", "Answer, hedge or ask"];
   const page = id => `m${id}.html`;
   document.title = `Module ${n}: ${m.title} | Training`;
   const lesson = document.getElementById("lesson");
@@ -77,13 +77,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
   document.body.insertAdjacentHTML("afterbegin", `<div id="rp"></div>
   <div class="topbar"><div class="in"><a class="logo" href="../">Mitchell Ray<span>.</span></a>
-  <nav><a href="./">All modules</a><a href="${m.file}" download>Original PDF</a></nav></div></div>
-  <div class="hero"><div class="eyebrow"><b>&sect;</b> Module ${n} of ${T.modules.length}</div>
+  <nav><a href="./">All modules</a>${m.file ? `<a href="${m.file}" download>Original PDF</a>` : ""}</nav></div></div>
+  <div class="hero"><div class="eyebrow"><b>&sect;</b> ${UI.esc(subj.title)} &middot; Module ${posInSubj} of ${subjMods.length}</div>
   <h1>${UI.esc(m.title)}</h1><p class="sub">${UI.esc(m.subtitle)}</p>
   <div class="meta"><span>${mins} min read</span><span>${lesson.querySelectorAll(".widget").length} interactive tools</span><span>${m.objectives.length} learning objectives</span></div>
-  <div class="pmap">${T.modules.map(x => `<a href="${page(x.id)}" class="${x.id === n ? "cur" : ""} ${dn.has(x.id) ? "done" : ""}">${x.id}. ${stage[x.id - 1]}<small>${stageSub[x.id - 1]}</small></a>`).join("")}</div>
+  <div class="pmap">${subjMods.map(x => `<a href="${page(x.id)}" class="${x.id === n ? "cur" : ""} ${dn.has(x.id) ? "done" : ""}">${x.id}. ${x.short}<small>${x.shortSub}</small></a>`).join("")}</div>
   <div class="objcard"><h3>By the end of this module you can</h3><ol>${m.objectives.map(o => `<li>${UI.esc(o)}</li>`).join("")}</ol></div>
-  <p class="legend">Everything from the original PDF is here. <i style="background:var(--accent)"></i><b>Orange boxes</b> (&ldquo;In plain English&rdquo;), <i style="background:var(--green)"></i><b>green analogies</b>, diagrams and the <b>interactive tools</b> are additions to help it click.</p></div>
+  <p class="legend">${subj.legend}${m.source ? ` <b>Source:</b> ${UI.esc(m.source)}` : ""}</p></div>
   <div class="layout"><aside class="toc"><h4>On this page</h4></aside></div>`);
   const layout = document.querySelector(".layout");
   layout.appendChild(lesson);
@@ -120,11 +120,11 @@ document.addEventListener("DOMContentLoaded", function () {
     catch (e) { body.innerHTML = `<p class="mini">This tool failed to load (${UI.esc(e.message)}).</p>`; console.error(e); }
   });
 
-  // footer pager
-  const prev = T.modules.find(x => x.id === n - 1), next = T.modules.find(x => x.id === n + 1);
+  // footer pager (stays within the current subject)
+  const prev = subjMods[posInSubj - 2], next = subjMods[posInSubj];
   const pager = UI.el(`<div class="pager"><div>${prev ? `<a class="btn" href="${page(prev.id)}">&larr; Module ${prev.id}</a>` : `<a class="btn" href="./">&larr; All modules</a>`}</div>
     <button class="btn ${dn.has(n) ? "done" : ""}" id="mk">${dn.has(n) ? "\u2713 Completed" : "Mark module complete"}</button>
-    <div>${next ? `<a class="btn primary" href="${page(next.id)}">Module ${next.id}: ${UI.esc(stage[next.id - 1])} &rarr;</a>` : `<a class="btn primary" href="./">Back to all modules</a>`}</div></div>`);
+    <div>${next ? `<a class="btn primary" href="${page(next.id)}">Module ${next.id}: ${UI.esc(next.short)} &rarr;</a>` : `<a class="btn primary" href="./">Back to all modules</a>`}</div></div>`);
   if (m.mistakes) lesson.appendChild(UI.el(`<div class="mistakes"><h3>Common mistakes to avoid</h3><ul>${m.mistakes.map(x => `<li>${UI.esc(x)}</li>`).join("")}</ul></div>`));
   lesson.appendChild(pager);
   pager.querySelector("#mk").addEventListener("click", e => {

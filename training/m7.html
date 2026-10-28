@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Module 7 | Training</title>
+<link rel="stylesheet" href="lesson.css">
+</head>
+<body data-module="7">
+<main id="lesson">
+
+<section data-toc="7.1 The big picture">
+<h2><span class="n">7.1</span>The big picture</h2>
+<p>Course 1 asked how a system finds the right data to answer a business question. This course asks a different question: once a model is looking at raw, messy data &mdash; pixels, words, sensor readings &mdash; how does it squeeze that down to just what matters?</p>
+<p>That squeezing has a name: <b>compaction</b>. A 2026 framework called Pursuit of Subspaces (PoS) argues that this is not a side effect of deep learning, it <i>is</i> deep learning. Every layer of a neural network is a step toward one goal: take a huge, noisy space of possible inputs and carve it down to the smallest, cleanest shape that still keeps the things we care about tellable apart.</p>
+<div class="flow">
+  <div class="node hl"><b>Module 7 &middot; you are here</b>Geometric compaction<br><small>What it is, and why it has to unroll, not squash</small></div><span class="arrow">&rarr;</span>
+  <div class="node"><b>Module 8</b>Limits &amp; alternatives<br><small>Where compaction breaks, and what else AI uses</small></div>
+</div>
+<div class="callout plain" data-tag="In plain English">
+<p>Picture a messy desk covered in unsorted papers (the raw data). A good assistant does not just throw half of them away at random (that would lose information you need). They <b>reorganize</b> the desk: group related papers, flatten the pile, and keep only one copy of anything duplicated. The desk is smaller and tidier, but nothing important is gone. That reorganizing, not random discarding, is what geometric compaction does to data.</p>
+</div>
+</section>
+
+<section data-toc="7.2 The four postulates">
+<h2><span class="n">7.2</span>The four postulates of compaction</h2>
+<p>The PoS framework breaks the process into four ideas. Together they describe how data moves through a model&rsquo;s layers, from a messy starting shape to a clean, usable one.</p>
+<div class="cards">
+<div class="card"><h5>1 &middot; Geometric compaction</h5><p><b>The goal.</b> Learning refines a broad, high-dimensional starting shape (the &ldquo;candidate manifold&rdquo;) into a much smaller, structured target shape. The network learns the minimum volume it needs to represent the data without losing the distinctions that matter.</p></div>
+<div class="card"><h5>2 &middot; Orthogonal projection</h5><p><b>The mechanism.</b> Once a model has learned the compact target shape, it acts like a projector: it maps any new input straight onto that idealized shape, the same way a flashlight casts a flat shadow of a 3D object onto a wall.</p></div>
+<div class="card"><h5>3 &middot; Manifold carving</h5><p><b>The architecture.</b> Residual connections (as in ResNets) physically do this work. One path keeps the signal untouched; a second, learned path estimates the irrelevant noise and subtracts it.</p></div>
+<div class="card"><h5>4 &middot; Nested projections</h5><p><b>The role of depth.</b> Compaction is recursive. Each layer&rsquo;s output becomes the next layer&rsquo;s input, so the shape is carved a little more at every level, not all at once.</p></div>
+</div>
+
+<h3>Orthogonal projection, written out</h3>
+<p>Once the ideal compact shape is known, applying the model to a new input is just a projection onto it:</p>
+<div class="formula">z = P(x)</div>
+<dl class="vars"><div><dt>x</dt><dd>The raw input before compaction. <span class="ex">A photo&rsquo;s pixel values, or a sentence&rsquo;s word list.</span></dd></div><div><dt>P(&hellip;)</dt><dd>The orthogonal projector: the operation the trained network has learned to perform. <span class="ex">It plays the role of the flashlight in the shadow analogy.</span></dd></div><div><dt>z</dt><dd>The compacted representation: x mapped onto the clean target shape. <span class="ex">A short list of numbers that still tells the classes apart.</span></dd></div></dl>
+
+<h3>Manifold carving, written out</h3>
+<p>A residual block passes the signal forward and only learns what to remove:</p>
+<div class="formula">x_(l+1) = x_l + R(x_l)</div>
+<dl class="vars"><div><dt>x_l</dt><dd>The signal entering layer l; the identity path that carries it forward untouched. <span class="ex">l is the layer number, so x_3 is the signal arriving at layer 3.</span></dd></div><div><dt>R(&hellip;)</dt><dd>The residual branch: a small learned function that estimates the irrelevant, &ldquo;normal-space&rdquo; part of the signal &mdash; the noise pushing the data away from the ideal compact shape.</dd></div><div><dt>+</dt><dd>Add the estimated noise back in with a flipped intent: because R is trained to predict what should be subtracted, adding its output refines the signal rather than corrupting it.</dd></div><div><dt>x_(l+1)</dt><dd>The refined signal handed to the next layer: a slightly more compact version of x_l. <span class="ex">After enough layers, x is carved down to the target shape.</span></dd></div></dl>
+</section>
+
+<section data-toc="7.3 Why geometric, not linear">
+<h2><span class="n">7.3</span>Why geometric, not linear</h2>
+<p>Linear compression &mdash; the kind Principal Component Analysis (PCA) does &mdash; treats all of space as flat. It cannot handle data shaped like a <b>union of distinct subspaces</b>, such as the difference between several classes of object.</p>
+<div class="callout analogy" data-tag="Analogy: the Swiss Roll">
+<p>Imagine data shaped like a rolled-up rug: a long strip, coiled into a spiral, with different colored sections along its length. A <b>linear squash</b> presses the whole spiral flat from above, like a hydraulic press. The outer and inner coils of the rug crash into each other, and sections that were never meant to touch now overlap &mdash; colors mix, and the model can no longer tell them apart.</p>
+<p>A <b>geometric unroll</b> instead traces the surface of the rug and lays it out flat, end to end, the way you would actually unroll a real rug. The true order along the strip is preserved, so every color keeps its own clean band, and nothing that was distinct before is forced together.</p>
+</div>
+<div class="widget" data-w="squashunroll" data-title="Squash vs. unroll: watch classes crash together or stay separate"></div>
+<p>Non-linear activation functions are what let a network unroll instead of squash. Combined with labels from the loss function telling it what should stay separate, the network learns to trace the curve of the data rather than flatten it.</p>
+</section>
+
+<section data-toc="7.4 When non-linearity goes wrong">
+<h2><span class="n">7.4</span>When non-linearity goes wrong</h2>
+<p>Non-linearity alone is not automatically correct. Without the right balance of capacity, a network drifts into one of two failure modes:</p>
+<div class="cards">
+<div class="card"><h5>Join blindness</h5><p><b>Too loose.</b> If the model has excess capacity but too little separating signal, it fails to tell distinct clusters apart. They blend into one generic, overarching shape (their &ldquo;join&rdquo;), and classes bleed into each other.</p></div>
+<div class="card"><h5>Meet preference</h5><p><b>Too tight.</b> If the model is restricted and compresses too aggressively, it discards class-specific detail entirely, collapsing everything down to only the features shared by every class (their &ldquo;meet&rdquo;).</p></div>
+</div>
+<div class="callout warn" data-tag="Why this matters in practice">
+<p>In anomaly detection, a model that has achieved good geometric compaction draws a tight boundary around &ldquo;normal&rdquo; data: anything anomalous falls far outside it, and the error is easy to spot. But if that same model was <i>too</i> compact during pretraining, it may have already thrown away a feature a later task needs to tell new classes apart.</p>
+</div>
+</section>
+
+<section data-toc="Check your understanding">
+<h2>Check your understanding</h2>
+<div class="check"><ol>
+<li><span class="q"><b>Explain:</b> why can&rsquo;t PCA (a purely linear method) separate data shaped like a Swiss roll?</span><span class="a">PCA only looks for the flattest plane through the data. It cannot follow a curve, so points from different turns of the roll get squashed onto the same spot, even though they belong to different classes.</span></li>
+<li><span class="q"><b>Reason:</b> which postulate explains why a 50-layer network compacts better than a 2-layer one, all else equal?</span><span class="a">Nested projections: depth lets the carving happen recursively, a little at each layer, instead of in one impossible jump.</span></li>
+<li><span class="q"><b>Diagnose:</b> a model's embeddings for cats, dogs and cars all land in nearly the same spot. Which failure mode is this?</span><span class="a">Join blindness &mdash; the model has merged distinct classes into one generic join instead of keeping them separable.</span></li>
+<li><span class="q"><b>Apply:</b> in the residual formula x_(l+1) = x_l + R(x_l), what happens if R(x_l) is always zero?</span><span class="a">The signal passes through unchanged (x_(l+1) = x_l); the layer does no carving at all. R is what does the actual compaction work.</span></li>
+</ol></div>
+</section>
+
+<section data-toc="Key takeaways">
+<h2>Key takeaways</h2>
+<ul class="takeaways">
+<li>Geometric compaction is the core goal of deep learning: carve a messy space down to the smallest shape that still keeps classes separable.</li>
+<li>A trained network acts as an orthogonal projector; residual connections carve the shape layer by layer; depth makes that carving recursive.</li>
+<li>Linear compression squashes and crushes distinct classes together; non-linear geometric compaction unrolls the data and keeps them apart.</li>
+<li>Too little separation causes join blindness; too much compression causes meet preference.</li>
+</ul>
+<div class="next"><h4>Coming next: Module 8, Where compaction breaks</h4><p>How far can this squeezing go before it backfires? We will cover the Information Bottleneck limit, five specific ways compaction fails, and four other ways AI tools compact data besides geometry.</p></div>
+</section>
+
+</main>
+<script src="modules.js"></script>
+<script src="lib.js"></script>
+<script src="w7.js"></script>
+</body>
+</html>
