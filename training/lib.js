@@ -72,22 +72,53 @@ document.addEventListener("DOMContentLoaded", function () {
   const page = id => `m${id}.html`;
   document.title = `Module ${n}: ${m.title} | Training`;
   const lesson = document.getElementById("lesson");
-  const words = lesson.textContent.trim().split(/\s+/).length, mins = Math.max(5, Math.round(words / 180));
   const dn = getDone();
+  const sectionCount = lesson.querySelectorAll("section[data-toc]").length;
+  const summaryParts = m.summary ? m.summary.match(/(?:The question|In|Out|Why it matters):.*?(?=(?:The question|In|Out|Why it matters):|$)/g) : [];
+  const summaryHtml = (summaryParts && summaryParts.length ? summaryParts : [m.summary || ""])
+    .map(part => {
+      const split = part.indexOf(":");
+      const label = { "The question": "Question", "In": "Start with", "Out": "What you get", "Why it matters": "Why it matters" }[part.slice(0, split)] || part.slice(0, split);
+      return `<div class="summary-point"><b>${UI.esc(label)}</b><span>${UI.esc(part.slice(split + 1).trim())}</span></div>`;
+    }).join("");
 
   document.body.insertAdjacentHTML("afterbegin", `<div id="rp"></div>
   <div class="topbar"><div class="in"><a class="logo" href="../">Mitchell Ray<span>.</span></a>
   <nav><a href="./">All modules</a>${m.file ? `<a href="${m.file}" download>Original PDF</a>` : ""}</nav></div></div>
   <div class="hero"><div class="eyebrow"><b>&sect;</b> ${UI.esc(subj.title)} &middot; Module ${posInSubj} of ${subjMods.length}</div>
   <h1>${UI.esc(m.title)}</h1><p class="sub">${UI.esc(m.subtitle)}</p>
-  <div class="meta"><span>${mins} min read</span><span>${lesson.querySelectorAll(".widget").length} interactive tools</span><span>${m.objectives.length} learning objectives</span></div>
+  ${m.summary ? `<div class="summary"><h3>Quick map <span>Start here &middot; one box at a time</span></h3><div class="summary-grid">${summaryHtml}</div></div>` : ""}
+  <div class="meta"><span>${sectionCount} sections &middot; go at your pace</span><span>${lesson.querySelectorAll(".widget").length} interactive tools</span><span>${m.objectives.length} learning goals &middot; optional</span></div>
   <div class="pmap">${subjMods.map(x => `<a href="${page(x.id)}" class="${x.id === n ? "cur" : ""} ${dn.has(x.id) ? "done" : ""}">${x.id}. ${x.short}<small>${x.shortSub}</small></a>`).join("")}</div>
-  <div class="objcard"><h3>By the end of this module you can</h3><ol>${m.objectives.map(o => `<li>${UI.esc(o)}</li>`).join("")}</ol></div>
+  <details class="objcard"><summary>Learning goals <span>${m.objectives.length} things you&rsquo;ll be able to do</span></summary><ol>${m.objectives.map(o => `<li>${UI.esc(o)}</li>`).join("")}</ol></details>
   <p class="legend">${subj.legend}${m.source ? ` <b>Source:</b> ${UI.esc(m.source)}` : ""}</p></div>
   <div class="layout"><aside class="toc"><h4>On this page</h4></aside></div>`);
   const layout = document.querySelector(".layout");
   layout.appendChild(lesson);
-  if (m.summary) lesson.insertAdjacentHTML("afterbegin", `<div class="summary"><h3>The big picture in one paragraph</h3><p>${UI.esc(m.summary).replace(/(The question:|In:|Out:|Why it matters:)/g, "<b>$1</b>")}</p></div>`);
+  lesson.querySelectorAll('section[data-toc="Learning objectives"]').forEach(section => {
+    const heading = section.querySelector("h2");
+    const details = document.createElement("details");
+    details.className = "section-objectives";
+    details.innerHTML = "<summary>Review the learning goals</summary>";
+    [...section.children].filter(child => child !== heading).forEach(child => details.appendChild(child));
+    heading.after(details);
+  });
+  [...lesson.querySelectorAll("h3")].filter(heading => heading.textContent.trim() === "Learning objectives").forEach(heading => {
+    const list = heading.nextElementSibling;
+    if (!list || list.tagName !== "OL") return;
+    const details = document.createElement("details");
+    details.className = "section-objectives";
+    details.innerHTML = `<summary>Review ${list.children.length} learning goals</summary>`;
+    details.appendChild(list);
+    heading.replaceWith(details);
+  });
+  lesson.querySelectorAll(".vars").forEach(vars => {
+    const details = document.createElement("details");
+    details.className = "vars-disclosure";
+    details.innerHTML = "<summary>Show what each symbol means</summary>";
+    vars.before(details);
+    details.appendChild(vars);
+  });
 
   // TOC + scroll spy
   const secs = [...lesson.querySelectorAll("section[data-toc]")], toc = layout.querySelector(".toc");
@@ -125,7 +156,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const pager = UI.el(`<div class="pager"><div>${prev ? `<a class="btn" href="${page(prev.id)}">&larr; Module ${prev.id}</a>` : `<a class="btn" href="./">&larr; All modules</a>`}</div>
     <button class="btn ${dn.has(n) ? "done" : ""}" id="mk">${dn.has(n) ? "\u2713 Completed" : "Mark module complete"}</button>
     <div>${next ? `<a class="btn primary" href="${page(next.id)}">Module ${next.id}: ${UI.esc(next.short)} &rarr;</a>` : `<a class="btn primary" href="./">Back to all modules</a>`}</div></div>`);
-  if (m.mistakes) lesson.appendChild(UI.el(`<div class="mistakes"><h3>Common mistakes to avoid</h3><ul>${m.mistakes.map(x => `<li>${UI.esc(x)}</li>`).join("")}</ul></div>`));
+  if (m.mistakes) lesson.appendChild(UI.el(`<details class="mistakes"><summary>Common mix-ups <span>${m.mistakes.length} quick reminders</span></summary><ul>${m.mistakes.map(x => `<li>${UI.esc(x)}</li>`).join("")}</ul></details>`));
   lesson.appendChild(pager);
   pager.querySelector("#mk").addEventListener("click", e => {
     const s = getDone(); s.has(n) ? s.delete(n) : s.add(n); setDone(s);
